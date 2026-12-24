@@ -475,6 +475,23 @@ describe('fila de envio', () => {
     assert.deepEqual((await pegar(4)).map((e) => e.chave_unica), ['cheia-2', 'cheia-3', 'cheia-4', 'cheia-5'])
   })
 
+  test('gravadas de uma vez só, as mensagens saem na ordem em que foram escritas', async () => {
+    await limpar()
+    const outra = await novaEmpresa()
+    const contatoDaOutra = await novoContato(outra.id)
+    // Num insert só, as horas são iguais. Desempatar pelo id, que é sorteado, manda "segue o link" antes do "oi".
+    // Aqui os ids estão ao contrário de propósito: quem desempatar por eles erra sempre, e não por sorte.
+    const escritas = ['a0', 'b0', 'a1', 'b1', 'a2', 'b2', 'a3', 'b3']
+    await banco.query(`
+      insert into public.fila_de_envio (id, empresa_id, contato_id, canal, texto, chave_unica)
+      select ('00000000-0000-4000-8000-' || lpad((99 - m.n)::text, 12, '0'))::uuid, e.id, e.contato, 'whatsapp', 'Oi!', m.chave
+        from unnest($1::text[]) with ordinality as m (chave, n)
+        join (values ('a', $2::uuid, $3::uuid), ('b', $4::uuid, $5::uuid)) as e (letra, id, contato) on e.letra = left(m.chave, 1)
+       order by m.n`, [escritas, empresa.id, contato, outra.id, contatoDaOutra])
+    assert.equal((await um('select count(distinct proxima_tentativa_em)::int as n from public.fila_de_envio')).n, 1)
+    assert.deepEqual([...await pegar(3), ...await pegar(5)].map((e) => e.chave_unica), escritas)
+  })
+
   test('enviado, com o número que o provedor deu', async () => {
     await limpar()
     const id = await enfileirar('a')

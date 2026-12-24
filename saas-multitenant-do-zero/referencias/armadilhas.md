@@ -38,6 +38,8 @@ Para cada coisa nova, responda quatro perguntas: quem escreve, quem lê, quem ch
   importação, volta recebendo. Antes de oferecer apagar ou importar, guarde à parte só o número de quem pediu para parar, e
   confira cada contato que entra.
 - **Lista sem `order by` muda de ordem sozinha.** Hoje vem certa, amanhã não. Desempate pelo `id`.
+- **Gravadas juntas, duas mensagens têm a mesma hora.** O `id` é sorteado, então desempatar por ele inverte a conversa. Em fila e
+  em conversa, use uma coluna que o banco numera, como a `ordem` da `fila_de_envio`.
 - **Mudar tabela em uso trava quem está usando.** Comece a migration com `set lock_timeout = '5s'`: ela desiste e você tenta
   de novo, em vez de parar o sistema.
 

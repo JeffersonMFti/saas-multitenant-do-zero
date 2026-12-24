@@ -414,6 +414,8 @@ create table public.fila_de_envio (
   id_no_provedor text,
   ultimo_erro text,
   criado_em timestamptz not null default now(),
+  -- Quem entrou primeiro sai primeiro. A hora não basta: gravadas juntas, duas mensagens têm a mesma, e o `id` é sorteado.
+  ordem bigint generated always as identity,
   unique (empresa_id, chave_unica),
   -- Aqui `cascade` está certo: quem apaga uma pessoa espera que ela pare de receber mensagem.
   foreign key (empresa_id, contato_id) references public.contatos (empresa_id, id) on delete cascade
@@ -458,13 +460,13 @@ begin
   -- outra, e quem inventa uma data antiga só passa na frente de si mesmo.
   return query
   with na_vez as materialized (
-    select f.id, row_number() over (partition by f.empresa_id order by f.proxima_tentativa_em, f.id) as vez
+    select f.id, row_number() over (partition by f.empresa_id order by f.proxima_tentativa_em, f.ordem) as vez
       from public.fila_de_envio f
      where f.estado = 'na_fila' and f.proxima_tentativa_em <= now()
   ), escolhidos as materialized (
     select f.id, v.vez from public.fila_de_envio f join na_vez v on v.id = f.id
      where f.estado = 'na_fila' and f.proxima_tentativa_em <= now()
-     order by v.vez, f.proxima_tentativa_em, f.id
+     order by v.vez, f.proxima_tentativa_em, f.ordem
      limit greatest(1, least(coalesce(p_limite, 20), 100))
      for update of f skip locked
   ), pegos as (
@@ -473,7 +475,7 @@ begin
       from escolhidos x where f.id = x.id
     returning f.*
   )
-  select p.* from pegos p join escolhidos x on x.id = p.id order by x.vez, p.proxima_tentativa_em, p.id;
+  select p.* from pegos p join escolhidos x on x.id = p.id order by x.vez, p.proxima_tentativa_em, p.ordem;
 end $$;
 
 -- Anota como terminou. O resultado sai de modelos/tentativas.ts: enviado, tentar_de_novo, falhou ou incerto.
