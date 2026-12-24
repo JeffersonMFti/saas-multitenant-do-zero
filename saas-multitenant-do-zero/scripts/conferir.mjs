@@ -37,7 +37,7 @@ const NAO_CONFERE = [
 
 const MAIOR_ARQUIVO = 1024 * 1024
 const PASTA_PULADA = /^(\.(?!github$).*|node_modules|dist|build|out|coverage)$/i
-const ARQUIVO_LIDO = /^\.env(\..+)?$|^\.gitignore$|\.(sql|[cm]?[jt]sx?|json|mdx?|ya?ml|toml|html?|txt|sh|ps1|py)$/i
+const ARQUIVO_LIDO = /^\.env(\..+)?$|^\.gitignore$|\.(sql|[cm]?[jt]sx?|jsonc?|mdx?|ya?ml|toml|html?|txt|sh|ps1|py)$/i
 const TRAVA_DE_VERSAO = /^(package-lock|npm-shrinkwrap)\.json$|^pnpm-lock\.yaml$/i
 
 function lerPasta(raiz) {

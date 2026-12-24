@@ -403,7 +403,7 @@ describe('segredo', () => {
 
   test('também em SQL, em documento, em exemplo de .env e em fluxo do GitHub', () => {
     const valor = CHAVES['chave secreta do Supabase']
-    for (const nome of ['supabase/seed.sql', 'docs/nota.md', '.env.example', '.github/workflows/a.yml', 'config.json']) {
+    for (const nome of ['supabase/seed.sql', 'supabase/config.jsonc', 'docs/nota.md', '.env.example', '.github/workflows/a.yml', 'config.json']) {
       const r = conferir(projeto({ [nome]: `a\nb "${valor}"\n` }))
       assert.deepEqual(resumo(r.achados), [`ERRO segredo-no-codigo ${nome}:2`])
     }
