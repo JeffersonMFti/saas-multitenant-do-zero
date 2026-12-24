@@ -1,0 +1,2 @@
+# defeito: env-fora-do-gitignore (falta a linha do .env)
+node_modules/
